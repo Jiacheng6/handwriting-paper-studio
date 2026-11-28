@@ -1,0 +1,17 @@
+# internal research, build outputs and deploy artifacts
+/.research/
+/dist/
+/web/
+/.gh-prep/
+/*.qoder.site
+
+# internal handoff / submission drafts
+/docs/HANDOFF.md
+/docs/参赛帖.md
+/docs/VALIDATION.md
+
+# misc
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

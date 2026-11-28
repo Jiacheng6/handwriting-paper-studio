@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>赛博手写体处方生成器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Zhi+Mang+Xing&family=Long+Cang&display=swap" rel="stylesheet">
+<style>
+  /* 把任意狂草字体重命名为「医生字体.ttf」放在本文件同级目录，即可覆盖在线字体 */
+  @font-face {
+    font-family: 'Doctor-Writing';
+    src: local('医生字体'),
+         local('Doctor-Writing'),
+         url('医生字体.ttf') format('truetype');
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+  }
+
+  :root {
+    --bg: #f0f2f5;
+    --panel: #ffffff;
+    --border: #e3e7ed;
+    --text: #1f2937;
+    --muted: #6b7688;
+    --accent: #24527a;
+    --accent-strong: #183d5c;
+    --ink: #172540;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    padding: 34px 24px 56px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- 页面标题 ---------- */
+  .page-head {
+    max-width: 1078px;
+    margin: 0 auto 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .brand-mark {
+    position: relative;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: var(--accent);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .12);
+  }
+
+  .brand-mark::before,
+  .brand-mark::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    background: #fff;
+    border-radius: 1px;
+    transform: translate(-50%, -50%);
+  }
+
+  .brand-mark::before { width: 16px; height: 4px; }
+  .brand-mark::after { width: 4px; height: 16px; }
+
+  .page-head h1 {
+    margin: 0;
+    font-size: 21px;
+    line-height: 1.35;
+    font-weight: 700;
+    letter-spacing: .01em;
+    color: #1b2534;
+  }
+
+  .page-head p {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  /* ---------- 主布局 ---------- */
+  .layout {
+    display: grid;
+    grid-template-columns: 350px 748px;
+    justify-content: center;
+    align-items: start;
+    gap: 28px;
+    max-width: 1126px;
+    margin: 0 auto;
+  }
+
+  /* ---------- 左侧控制面板 ---------- */
+  .panel {
+    position: sticky;
+    top: 24px;
+    padding: 22px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+  }
+
+  .panel-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #1b2534;
+  }
+
+  .panel-desc {
+    margin: 6px 0 20px;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+
+  .field + .field { margin-top: 18px; }
+
+  .field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .field-head label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #475467;
+  }
+
+  .field-head span {
+    font-size: 11.5px;
+    color: #8a94a3;
+    font-variant-numeric: tabular-nums;
+  }
+
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 156px;
+    max-height: 300px;
+    padding: 12px 14px;
+    resize: vertical;
+    background: #fbfcfe;
+    border: 1px solid #d9dfe7;
+    border-radius: 8px;
+    outline: none;
+    color: #253044;
+    font-family: inherit;
+    font-size: 13.5px;
+    line-height: 1.75;
+    transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+  }
+
+  textarea::placeholder { color: #a3adba; }
+
+  textarea:focus {
+    background: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(36, 82, 122, .10);
+  }
+
+  input[type="range"] {
+    display: block;
+    width: 100%;
+    margin: 2px 0 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .range-scale {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2px;
+    font-size: 10.5px;
+    color: #9aa4b2;
+  }
+
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 44px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease, transform .12s ease;
+  }
+
+  .btn:active { transform: translateY(1px); }
+
+  .btn:disabled {
+    opacity: .6;
+    cursor: wait;
+    transform: none;
+  }
+
+  .btn svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  .btn-primary {
+    margin-top: 22px;
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover { background: var(--accent-strong); }
+
+  .btn-ghost {
+    margin-top: 10px;
+    background: #fff;
+    border-color: #d7dde5;
+    color: #334155;
+  }
+
+  .btn-ghost:hover {
+    background: #f8fafc;
+    border-color: #c3ccd8;
+  }
+
+  .status {
+    min-height: 18px;
+    margin: 12px 0 0;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #7a8595;
+  }
+
+  .status.is-error { color: #b42318; }
+
+  .font-tip {
+    margin: 18px 0 0;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border);
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: #84909f;
+  }
+
+  .font-tip strong {
+    color: #4b5868;
+    font-weight: 600;
+  }
+
+  /* ---------- 处方笺纸（实拍质感） ---------- */
+  .preview {
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .shot {
+    position: relative;
+    flex: none;
+    padding: 24px;
+    background:
+      radial-gradient(115% 90% at 24% 6%, #ded6c6 0, #cfc6b3 48%, #bfb5a0 100%);
+    border-radius: 8px;
+    box-shadow:
+      inset 0 0 80px rgba(70, 54, 26, .16),
+      0 1px 2px rgba(16, 24, 40, .05);
+  }
+
+  .paper {
+    --ink-size: 30px;
+    --ink-row: 57px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    width: 700px;
+    height: 900px;
+    padding: 38px 46px 28px;
+    overflow: hidden;
+    color: #2b3442;
+    background-color: #f6efdd;
+    background-image:
+      radial-gradient(rgba(128, 100, 54, .07) .55px, transparent .75px),
+      radial-gradient(rgba(128, 100, 54, .04) .5px, transparent .7px),
+      linear-gradient(115deg, rgba(255, 255, 255, .38) 0, rgba(255, 255, 255, 0) 40%, rgba(112, 86, 40, .09) 80%, rgba(112, 86, 40, .16) 100%),
+      linear-gradient(180deg, rgba(255, 252, 243, .55), rgba(243, 231, 205, .35));
+    background-size: 4px 4px, 7px 7px, 100% 100%, 100% 100%;
+    border: 1px solid #e2d9c6;
+    border-radius: 3px;
+    transform: rotate(-.55deg);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, .5),
+      inset 0 0 46px rgba(120, 95, 50, .07),
+      0 30px 58px rgba(44, 32, 12, .34),
+      0 8px 18px rgba(44, 32, 12, .20);
+  }
+
+  /* 光线与纸张边缘的明暗（压在全部内容之上，模拟实拍光照） */
+  .paper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(85% 55% at 22% 6%, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 62%),
+      radial-gradient(75% 55% at 90% 97%, rgba(86, 64, 30, .13), rgba(86, 64, 30, 0) 62%),
+      linear-gradient(90deg, rgba(86, 64, 30, .10), rgba(86, 64, 30, 0) 6%, rgba(86, 64, 30, 0) 94%, rgba(86, 64, 30, .13));
+  }
+
+  #grain {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  /* ---------- 抬头 ---------- */
+  .rx-header {
+    position: relative;
+    flex: none;
+    padding: 4px 0 18px;
+    border-bottom: 2.5px solid #2c3947;
+    text-align: center;
+  }
+
+  .rx-title h2 {
+    margin: 0;
+    color: #22303f;
+    font-family: "Songti SC", "SimSun", "STSong", serif;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: .18em;
+    text-indent: .18em;
+  }
+
+  .rx-title p {
+    margin: 6px 0 0;
+    color: #46515f;
+    font-family: "Songti SC", "SimSun", "STSong", serif;
+    font-size: 13px;
+    letter-spacing: .55em;
+    text-indent: .55em;
+  }
+
+  .rx-meta {
+    position: absolute;
+    top: 6px;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    color: #3e4a58;
+    font-family: "Songti SC", "SimSun", "STSong", serif;
+    font-size: 12px;
+    line-height: 1.7;
+    letter-spacing: .02em;
+    text-align: right;
+  }
+
+  /* ---------- 患者信息 ---------- */
+  .rx-patient {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 34px;
+    height: 56px;
+    padding: 0 2px;
+    color: #344050;
+    font-family: "Songti SC", "SimSun", "STSong", serif;
+    font-size: 13.5px;
+  }
+
+  .rx-patient span {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .rx-patient em {
+    color: #65707e;
+    font-size: 12.5px;
+    font-style: normal;
+    letter-spacing: .08em;
+  }
+
+  .rx-patient strong {
+    min-width: 34px;
+    padding: 0 4px 2px;
+    border-bottom: 1px solid #9aa6b2;
+    color: #26313e;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  /* ---------- 狂草正文 ---------- */
+  .rx-body {
+    flex: 1;
+    min-height: 0;
+    padding-top: 6px;
+  }
+
+  .rx-script {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    background-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent var(--rule-y),
+      rgba(112, 151, 190, .30) var(--rule-y),
+      rgba(112, 151, 190, .30) var(--rule-y-end),
+      transparent var(--rule-y-end)
+    );
+    background-repeat: repeat-y;
+    background-size: 100% var(--ink-row);
+  }
+
+  #scrawl {
+    display: block;
+  }
+
+  /* ---------- 页脚：签名与印章 ---------- */
+  .rx-footer {
+    position: relative;
+    flex: none;
+    height: 172px;
+    margin-top: 8px;
+    padding-top: 14px;
+    border-top: 1px solid #d5dbe2;
+    font-family: "Songti SC", "SimSun", "STSong", serif;
+  }
+
+  .rx-foot-left {
+    position: absolute;
+    left: 0;
+    bottom: 4px;
+    color: #98a1ac;
+    font-size: 10.5px;
+    line-height: 1.8;
+    letter-spacing: .04em;
+  }
+
+  .rx-foot-left p { margin: 0; }
+
+  .rx-sign {
+    position: absolute;
+    right: 156px;
+    bottom: 24px;
+    z-index: 1;
+    text-align: center;
+  }
+
+  .rx-sign-label {
+    display: block;
+    margin-bottom: 4px;
+    color: #737d89;
+    font-size: 11px;
+    letter-spacing: .12em;
+  }
+
+  .rx-signature {
+    display: block;
+    color: #1b2a45;
+    font-family: 'Doctor-Writing', 'Liu Jian Mao Cao', 'Zhi Mang Xing', 'Long Cang', 'STXingkai', 'KaiTi', "STKaiti", cursive;
+    font-size: 44px;
+    line-height: 1;
+    letter-spacing: -.06em;
+    white-space: nowrap;
+    transform: rotate(-7deg) skewX(-4deg);
+    transform-origin: 50% 80%;
+  }
+
+  .sig-char {
+    display: inline-block;
+    transform-origin: 50% 75%;
+  }
+
+  .rx-sign::after {
+    content: "";
+    position: absolute;
+    right: -8px;
+    bottom: -9px;
+    left: -8px;
+    height: 12px;
+    border-bottom: 1.6px solid rgba(27, 42, 69, .72);
+    border-radius: 50%;
+    transform: rotate(-2deg);
+    pointer-events: none;
+  }
+
+  .stamp {
+    position: absolute;
+    right: 10px;
+    bottom: 6px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 142px;
+    height: 142px;
+    border: 3px solid #c0392b;
+    border-radius: 50%;
+    color: #b5342a;
+    opacity: .58;
+    transform: rotate(-15deg);
+    font-family: "Songti SC", "SimSun", "STSong", serif;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .stamp::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    bottom: 6px;
+    left: 6px;
+    border: 1px solid rgba(181, 52, 42, .85);
+    border-radius: 50%;
+  }
+
+  .stamp-hospital {
+    font-size: 9.5px;
+    line-height: 1.25;
+    letter-spacing: .02em;
+  }
+
+  .stamp-star {
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  .stamp-main {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: .08em;
+  }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width: 1140px) {
+    body { padding: 24px 16px 44px; }
+    .layout {
+      grid-template-columns: minmax(0, 748px);
+      justify-content: center;
+    }
+    .panel { position: static; }
+    .preview {
+      justify-content: flex-start;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .page-head { justify-content: flex-start; }
+    .page-head h1 { font-size: 18px; }
+    .page-head p { font-size: 11.5px; }
+  }
+</style>
+</head>
+<body>
+  <header class="page-head">
+    <div class="brand-mark" aria-hidden="true"></div>
+    <div>
+      <h1>赛博手写体处方生成器</h1>
+      <p>输入一段医嘱，生成一张足以以假乱真的医生狂草处方笺</p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <h2 class="panel-title">处方内容</h2>
+      <p class="panel-desc">写下病情或医嘱，生成后会自动排版并适配可用区域。</p>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="noteInput">病情 / 医嘱</label>
+          <span id="charCount">0 / 400 字</span>
+        </div>
+        <textarea id="noteInput" maxlength="400" spellcheck="false" placeholder="例如：患者近日熬夜过度，建议每天睡满10小时，少看手机，多喝水。">患者近日熬夜过度，建议每天睡满10小时，少看手机，多喝水。</textarea>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="sizeRange">字号</label>
+          <output id="sizeOutput" for="sizeRange">40 px</output>
+        </div>
+        <input id="sizeRange" type="range" min="18" max="40" step="1" value="40">
+        <div class="range-scale"><span>小</span><span>大</span></div>
+      </div>
+
+      <button class="btn btn-primary" id="generateBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 20h4L19 9l-4-4L4 16v4Z"></path>
+          <path d="m13.5 6.5 4 4"></path>
+        </svg>
+        <span>生成处方</span>
+      </button>
+
+      <button class="btn btn-ghost" id="downloadBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4v11"></path>
+          <path d="m7.5 10.5 4.5 4.5 4.5-4.5"></path>
+          <path d="M5 19.5h14"></path>
+        </svg>
+        <span>下载图片</span>
+      </button>
+
+      <p class="status" id="status" aria-live="polite">导出格式 JPG · 2 倍高清</p>
+
+      <p class="font-tip">
+        医生体优先读取同目录的 <strong>医生字体.ttf</strong>；未找到时以开源草书
+        <strong>Liu Jian Mao Cao</strong> 为骨架，逐字做笔画弯曲、压扁、连笔拖尾和随机涂改，避免出现"电脑字"的规整感。
+      </p>
+    </aside>
+
+    <section class="preview" aria-label="处方笺预览">
+      <div class="shot" id="shot">
+        <div class="paper" id="paper">
+          <canvas id="grain" aria-hidden="true"></canvas>
+          <header class="rx-header">
+          <div class="rx-meta">
+            <span>科室：急诊科</span>
+            <span>日期：<span id="rxDate">202X年X月X日</span></span>
+          </div>
+          <div class="rx-title">
+            <h2>XX市第一人民医院</h2>
+            <p>门 诊 处 方 笺</p>
+          </div>
+        </header>
+
+        <div class="rx-patient">
+          <span><em>姓名</em><strong>张三</strong></span>
+          <span><em>性别</em><strong>男</strong></span>
+          <span><em>年龄</em><strong>保密</strong></span>
+        </div>
+
+        <div class="rx-body">
+          <div class="rx-script" id="rxScript">
+            <canvas id="scrawl" aria-label="处方正文"></canvas>
+          </div>
+        </div>
+
+        <footer class="rx-footer">
+          <div class="rx-foot-left">
+            <p>急诊科门诊 · 当日有效</p>
+            <p>第 1 页 / 共 1 页</p>
+          </div>
+
+          <div class="rx-sign">
+            <span class="rx-sign-label">医师签名：</span>
+            <span class="rx-signature"><span class="sig-char" style="transform:rotate(-6deg) skewX(-7deg) translateY(1px)">李</span><span class="sig-char" style="transform:rotate(2deg) skewX(4deg) translateY(-2px) scaleX(1.05)">建</span><span class="sig-char" style="transform:rotate(7deg) skewX(2deg) translateY(2px)">国</span></span>
+          </div>
+
+          <div class="stamp" aria-label="XX市第一人民医院处方专用章">
+            <span class="stamp-hospital">XX市第一人民医院</span>
+            <span class="stamp-star">★</span>
+            <span class="stamp-main">处方专用章</span>
+          </div>
+        </footer>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script>
+    (function () {
+      const MIN_SIZE = 18;
+      const MAX_SIZE = 40;
+      const SS = 2;
+      const FONT_STACK = '"Doctor-Writing", "Liu Jian Mao Cao", "Zhi Mang Xing", "Long Cang", "STXingkai", "KaiTi", "STKaiti", cursive';
+      const INK_RGB = '23,37,64';
+
+      const CLOSERS = /[，。、；：？！）〕］｝〉》」』】”’%‰℃·…—～]/;
+      const OPENERS = /[（〔［｛〈《「『【“‘]/;
+      const ASCII = /[0-9A-Za-z]/;
+
+      const paper = document.getElementById('paper');
+      const grainCanvas = document.getElementById('grain');
+      const scriptArea = document.getElementById('rxScript');
+      const inkCanvas = document.getElementById('scrawl');
+      const ctx = inkCanvas.getContext('2d');
+      const noteInput = document.getElementById('noteInput');
+      const charCount = document.getElementById('charCount');
+      const sizeRange = document.getElementById('sizeRange');
+      const sizeOutput = document.getElementById('sizeOutput');
+      const generateBtn = document.getElementById('generateBtn');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const downloadLabel = downloadBtn.querySelector('span');
+      const statusEl = document.getElementById('status');
+      const dateEl = document.getElementById('rxDate');
+      const measureCtx = document.createElement('canvas').getContext('2d');
+
+      let lastText = '';
+      let exporting = false;
+      let cssW = 0;
+      let cssH = 0;
+      let cacheSize = 0;
+      let glyphCache = new Map();
+
+      const rand = function (min, max) { return min + Math.random() * (max - min); };
+      const rad = function (deg) { return deg * Math.PI / 180; };
+
+      function setStatus(message, isError) {
+        statusEl.textContent = message;
+        statusEl.classList.toggle('is-error', Boolean(isError));
+      }
+
+      function setDate() {
+        const now = new Date();
+        dateEl.textContent = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日';
+      }
+
+      function drawGrain() {
+        const w = paper.offsetWidth || 700;
+        const h = paper.offsetHeight || 900;
+        grainCanvas.width = w * SS;
+        grainCanvas.height = h * SS;
+        grainCanvas.style.width = w + 'px';
+        grainCanvas.style.height = h + 'px';
+        const g = grainCanvas.getContext('2d');
+        g.setTransform(SS, 0, 0, SS, 0, 0);
+        g.clearRect(0, 0, w, h);
+
+        // 纸纤维
+        for (let i = 0; i < 240; i++) {
+          const x = Math.random() * w;
+          const y = Math.random() * h;
+          g.strokeStyle = 'rgba(120,95,52,' + rand(.015, .05).toFixed(3) + ')';
+          g.lineWidth = rand(.4, .9);
+          g.beginPath();
+          g.moveTo(x, y);
+          g.lineTo(x + rand(-14, 14), y + rand(-1.5, 1.5));
+          g.stroke();
+        }
+        // 相机颗粒
+        for (let i = 0; i < 5200; i++) {
+          const light = Math.random() < .45;
+          g.fillStyle = light
+            ? 'rgba(255,252,240,' + rand(.06, .18).toFixed(2) + ')'
+            : 'rgba(70,56,28,' + rand(.02, .06).toFixed(3) + ')';
+          g.fillRect(Math.random() * w, Math.random() * h, rand(.6, 1.8), rand(.6, 1.8));
+        }
+        // 灰尘
+        for (let i = 0; i < 26; i++) {
+          g.fillStyle = 'rgba(60,48,26,' + rand(.05, .12).toFixed(2) + ')';
+          g.beginPath();
+          g.arc(Math.random() * w, Math.random() * h, rand(.4, 1.1), 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+
+      function applyInkSize(size) {
+        const px = Math.max(MIN_SIZE, Math.min(MAX_SIZE, Math.round(size)));
+        const row = Math.round(px * 1.9);
+        const ruleY = Math.round(row - px * .42);
+        paper.style.setProperty('--ink-size', px + 'px');
+        paper.style.setProperty('--ink-row', row + 'px');
+        paper.style.setProperty('--rule-y', ruleY + 'px');
+        paper.style.setProperty('--rule-y-end', (ruleY + 1) + 'px');
+        sizeRange.value = String(px);
+        sizeOutput.textContent = px + ' px';
+        return px;
+      }
+
+      function ensureCanvas() {
+        const w = Math.max(1, Math.round(scriptArea.clientWidth));
+        const h = Math.max(1, Math.round(scriptArea.clientHeight));
+        if (w === cssW && h === cssH) return;
+        cssW = w;
+        cssH = h;
+        inkCanvas.width = w * SS;
+        inkCanvas.height = h * SS;
+        inkCanvas.style.width = w + 'px';
+        inkCanvas.style.height = h + 'px';
+        ctx.setTransform(SS, 0, 0, SS, 0, 0);
+      }
+
+      function tokenize(text) {
+        const tokens = [];
+        let holdNext = false;
+
+        for (const char of text) {
+          if (char === '\n') {
+            tokens.push({ br: true });
+            holdNext = false;
+            continue;
+          }
+          if (/\s/.test(char)) {
+            tokens.push({ text: char });
+            holdNext = false;
+            continue;
+          }
+
+          const prev = tokens[tokens.length - 1];
+
+          if (ASCII.test(char)) {
+            if (prev && prev.chars && prev.ascii) {
+              prev.chars += char;
+            } else {
+              tokens.push({ chars: char, ascii: true });
+            }
+            holdNext = false;
+            continue;
+          }
+          if (prev && prev.chars && CLOSERS.test(char)) {
+            prev.chars += char;
+            prev.ascii = false;
+            holdNext = false;
+            continue;
+          }
+          // 数字后紧跟的量词/单位（10小时、37.5度）不拆行
+          if (prev && prev.chars && prev.ascii && (prev.unit || 0) < 2) {
+            prev.chars += char;
+            prev.unit = (prev.unit || 0) + 1;
+            if (prev.unit >= 2) prev.ascii = false;
+            holdNext = false;
+            continue;
+          }
+          if (prev && prev.chars && holdNext) {
+            prev.chars += char;
+            holdNext = false;
+            continue;
+          }
+
+          tokens.push({ chars: char });
+          holdNext = OPENERS.test(char);
+        }
+
+        return tokens;
+      }
+
+      function measureText(text, size) {
+        measureCtx.font = size + 'px ' + FONT_STACK;
+        return measureCtx.measureText(text).width;
+      }
+
+      function layoutLines(text, size) {
+        const tokens = tokenize(text);
+        const maxW = Math.max(80, cssW - 24);
+        const spaceW = Math.max(2, measureText(' ', size) * .55);
+        const lines = [];
+        let items = [];
+        let width = 0;
+
+        function flush(force) {
+          if (items.length || force) {
+            lines.push({ items: items, width: width });
+            items = [];
+            width = 0;
+          }
+        }
+
+        for (const token of tokens) {
+          if (token.br) {
+            flush(true);
+            continue;
+          }
+          if (token.text) {
+            if (!items.length) continue;
+            items.push({ space: true, w: spaceW });
+            width += spaceW;
+            continue;
+          }
+
+          const w = measureText(token.chars, size);
+          const adv = w * .98;
+          if (items.length && width + adv > maxW) flush(false);
+          items.push({ chars: token.chars, w: w, adv: adv });
+          width += adv;
+        }
+
+        if (items.length) flush(false);
+        return lines;
+      }
+
+      function fitsLines(size, lines) {
+        const row = Math.round(size * 1.9);
+        const ruleY = Math.round(row - size * .42);
+        const lastBaseline = ruleY + Math.max(0, lines.length - 1) * row - size * .3;
+        return lastBaseline + size * .62 <= cssH - 6;
+      }
+
+      function makeGlyph(text, size) {
+        const glyphW = measureText(text, size);
+        const pad = Math.max(4, Math.ceil(size * .5));
+        const top = Math.ceil(size);
+        const bottom = Math.ceil(size * .6);
+        const w = Math.max(1, Math.ceil(glyphW + pad * 2));
+        const h = Math.max(1, top + bottom);
+
+        const src = document.createElement('canvas');
+        src.width = w * SS;
+        src.height = h * SS;
+        const sg = src.getContext('2d');
+        sg.scale(SS, SS);
+        sg.font = size + 'px ' + FONT_STACK;
+        sg.textBaseline = 'alphabetic';
+        sg.textAlign = 'left';
+        sg.fillStyle = '#000';
+        sg.fillText(text, pad, top);
+
+        const dst = document.createElement('canvas');
+        dst.width = src.width;
+        dst.height = src.height;
+        const dg = dst.getContext('2d');
+
+        const phase = rand(0, Math.PI * 2);
+        const phase2 = rand(0, Math.PI * 2);
+        const amp1 = size * rand(.06, .11);
+        const amp2 = size * rand(.025, .05);
+        const f1 = rand(3, 6);
+        const f2 = rand(7, 12);
+
+        for (let yy = 0; yy < h; yy++) {
+          const t = yy / h;
+          const shift = Math.sin(t * f1 * Math.PI + phase) * amp1 +
+                        Math.sin(t * f2 * Math.PI + phase2) * amp2;
+          dg.drawImage(src, 0, yy * SS, src.width, SS, shift * SS, yy * SS, src.width, SS);
+        }
+
+        // 中性笔墨量：同色渗墨填平飞白，再轻微膨胀
+        const boldC = document.createElement('canvas');
+        boldC.width = dst.width;
+        boldC.height = dst.height;
+        const bg = boldC.getContext('2d');
+        bg.shadowColor = 'rgba(0,0,0,.9)';
+        bg.shadowBlur = Math.max(1.2, size * .05);
+        bg.drawImage(dst, 0, 0);
+        bg.shadowColor = 'transparent';
+        bg.shadowBlur = 0;
+        bg.drawImage(dst, 0, 0);
+        const bw = Math.max(.18, size * .012);
+        [[bw, 0], [-bw, 0], [0, bw * .9], [0, -bw * .9]].forEach(function (o) {
+          bg.drawImage(dst, o[0] * SS, o[1] * SS);
+        });
+
+        return { canvas: boldC, w: w, h: h, top: top, bottom: bottom };
+      }
+
+      function getGlyph(text, size) {
+        if (cacheSize !== size) {
+          glyphCache.clear();
+          cacheSize = size;
+        }
+        let variants = glyphCache.get(text);
+        if (!variants) {
+          variants = [makeGlyph(text, size), makeGlyph(text, size), makeGlyph(text, size)];
+          glyphCache.set(text, variants);
+        }
+        return variants[Math.floor(Math.random() * variants.length)];
+      }
+
+      function drawTails(list, size) {
+        ctx.save();
+        ctx.lineCap = 'round';
+
+        // 字与字之间快速掠过的细连线
+        for (let i = 0; i < list.length - 1; i++) {
+          if (Math.random() > .62) continue;
+          const a = list[i];
+          const b = list[i + 1];
+          const x1 = a.x + a.w * rand(.5, .85);
+          const y1 = a.y + rand(-1.5, 2.5);
+          const x2 = b.x + b.w * rand(.05, .35);
+          const y2 = b.y + rand(-1.5, 2.5);
+          const cpx = (x1 + x2) / 2 + rand(-3, 3);
+          const cpy = (y1 + y2) / 2 + rand(-1, 4);
+
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.quadraticCurveTo(cpx, cpy, x2, y2);
+          ctx.strokeStyle = 'rgba(' + INK_RGB + ',' + rand(.5, .85).toFixed(2) + ')';
+          ctx.lineWidth = rand(.5, 1.05);
+          ctx.stroke();
+        }
+
+        // 行末甩出去的一笔游丝
+        if (list.length) {
+          const last = list[list.length - 1];
+          if (Math.random() < .3) {
+            const x1 = last.x + last.w * rand(.8, 1);
+            const y1 = last.y + rand(-2, 0);
+            const len = size * rand(.4, 1.1);
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.quadraticCurveTo(x1 + len * .6, y1 - size * rand(.05, .2), x1 + len, y1 + size * rand(-.2, .1));
+            ctx.strokeStyle = 'rgba(' + INK_RGB + ',' + rand(.3, .5).toFixed(2) + ')';
+            ctx.lineWidth = rand(.45, .8);
+            ctx.stroke();
+          }
+        }
+
+        for (let i = 0; i < list.length; i++) {
+          if (Math.random() > .03) continue;
+          const g = list[i];
+          ctx.beginPath();
+          ctx.ellipse(
+            g.x + g.w * rand(.55, .85),
+            g.y - size * rand(.2, .45),
+            size * rand(.06, .12),
+            size * rand(.14, .26),
+            rad(rand(-20, 20)),
+            0,
+            Math.PI * 2
+          );
+          ctx.strokeStyle = 'rgba(' + INK_RGB + ',' + rand(.3, .5).toFixed(2) + ')';
+          ctx.lineWidth = rand(.5, .9);
+          ctx.stroke();
+        }
+
+        // 偶尔用力拖出一笔，压到格线附近
+        for (let i = 0; i < list.length; i++) {
+          if (Math.random() > .05) continue;
+          const g = list[i];
+          const x1 = g.x + g.w * rand(.3, .75);
+          const y1 = g.y + rand(-1, 2);
+          const len = size * rand(.35, .8);
+          const dir = Math.random() < .5 ? -1 : 1;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.quadraticCurveTo(
+            x1 + dir * size * rand(.15, .45), y1 + len * .6,
+            x1 + dir * size * rand(.05, .25), y1 + len
+          );
+          ctx.strokeStyle = 'rgba(' + INK_RGB + ',' + rand(.4, .65).toFixed(2) + ')';
+          ctx.lineWidth = rand(.8, 1.4);
+          ctx.stroke();
+        }
+
+        // 随机涂改：划过一两笔
+        for (let i = 0; i < list.length; i++) {
+          if (Math.random() > .02) continue;
+          const g = list[i];
+          ctx.strokeStyle = 'rgba(' + INK_RGB + ',' + rand(.35, .6).toFixed(2) + ')';
+          ctx.lineWidth = rand(.9, 1.5);
+          for (let k = 0; k < 2; k++) {
+            ctx.beginPath();
+            ctx.moveTo(g.x + rand(-2, 1), g.y - size * rand(.2, .6));
+            ctx.lineTo(g.x + g.w * rand(.7, 1.05), g.y + size * rand(.1, .35));
+            ctx.stroke();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawScrawl(size, lines) {
+        const row = Math.round(size * 1.9);
+        const ruleY = Math.round(row - size * .42);
+        const maxW = Math.max(80, cssW - 24);
+
+        ctx.setTransform(SS, 0, 0, SS, 0, 0);
+        ctx.clearRect(0, 0, cssW, cssH);
+
+        let inkIndex = 0;
+
+        for (let li = 0; li < lines.length; li++) {
+          const line = lines[li];
+          const baseline = ruleY + li * row - size * .3;
+          const slope = rand(-1.6, 1.6);
+          const lineGlyphs = [];
+          let x = 6 + rand(0, 3);
+
+          for (const item of line.items) {
+            if (item.space) {
+              x += item.w;
+              continue;
+            }
+
+            const g = getGlyph(item.chars, size);
+            const rot = rad(rand(-3.4, 3.4) * (Math.random() < .16 ? 2 : 1));
+            const skew = rad(rand(-12, -5));
+            const sx = rand(1, 1.14);
+            const sy = rand(.7, .84);
+            const dx = rand(-1.2, 1.2);
+            const dy = Math.sin(inkIndex * .5) * 1.2 + rand(-2.2, 2.2) + slope * (x / maxW);
+            const cx = x + item.w / 2 + dx;
+            const cy = baseline + dy;
+            const alpha = rand(.92, 1);
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(rot);
+            ctx.transform(1, 0, Math.tan(skew), 1, 0, 0);
+            ctx.scale(sx, sy);
+            ctx.globalAlpha = alpha;
+            ctx.drawImage(g.canvas, -g.w / 2, -g.top, g.w, g.h);
+            ctx.restore();
+
+            lineGlyphs.push({ x: x, w: item.w, y: cy });
+            x += item.adv;
+            inkIndex++;
+          }
+
+          drawTails(lineGlyphs, size);
+        }
+      }
+
+      function render(text, ceiling) {
+        const clean = String(text == null ? '' : text).replace(/\r\n?/g, '\n').trim();
+        ensureCanvas();
+
+        if (!clean) {
+          ctx.setTransform(SS, 0, 0, SS, 0, 0);
+          ctx.clearRect(0, 0, cssW, cssH);
+          lastText = '';
+          return 0;
+        }
+
+        const top = Math.max(MIN_SIZE, Math.min(MAX_SIZE, Math.round(ceiling)));
+        let chosen = MIN_SIZE;
+        let chosenLines = null;
+
+        for (let s = top; s >= MIN_SIZE; s--) {
+          const lines = layoutLines(clean, s);
+          if (fitsLines(s, lines) || s === MIN_SIZE) {
+            chosen = s;
+            chosenLines = lines;
+            break;
+          }
+        }
+
+        applyInkSize(chosen);
+        drawScrawl(chosen, chosenLines);
+        lastText = clean;
+        return chosen;
+      }
+
+      function generate() {
+        const clean = noteInput.value.replace(/\r\n?/g, '\n').trim();
+        if (!clean) {
+          setStatus('请先输入病情或医嘱内容。', true);
+          noteInput.focus();
+          return;
+        }
+        const size = render(clean, MAX_SIZE);
+        setStatus('已生成 · 当前字号 ' + size + ' px');
+      }
+
+      function updateCount() {
+        charCount.textContent = noteInput.value.length + ' / 400 字';
+      }
+
+      function composePhoto(raw) {
+        const pad = 54 * SS;
+        const W = raw.width + pad * 2;
+        const H = raw.height + pad * 2;
+        const out = document.createElement('canvas');
+        out.width = W;
+        out.height = H;
+        const g = out.getContext('2d');
+
+        const bg = g.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#e9e2d2');
+        bg.addColorStop(.45, '#d6ccb8');
+        bg.addColorStop(1, '#b6a98f');
+        g.fillStyle = bg;
+        g.fillRect(0, 0, W, H);
+
+        const glow = g.createRadialGradient(W * .28, H * .06, 0, W * .28, H * .06, W * .8);
+        glow.addColorStop(0, 'rgba(255,250,236,.55)');
+        glow.addColorStop(1, 'rgba(255,250,236,0)');
+        g.fillStyle = glow;
+        g.fillRect(0, 0, W, H);
+
+        g.save();
+        g.translate(W / 2, H / 2);
+        g.rotate(-0.7 * Math.PI / 180);
+        g.shadowColor = 'rgba(38,27,10,.45)';
+        g.shadowBlur = 46;
+        g.shadowOffsetY = 16;
+        g.drawImage(raw, -raw.width / 2, -raw.height / 2);
+        g.restore();
+
+        const vig = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .74);
+        vig.addColorStop(0, 'rgba(30,20,6,0)');
+        vig.addColorStop(1, 'rgba(30,20,6,.26)');
+        g.fillStyle = vig;
+        g.fillRect(0, 0, W, H);
+
+        for (let i = 0; i < 9000; i++) {
+          const dark = Math.random() < .55;
+          g.fillStyle = dark
+            ? 'rgba(40,30,12,' + rand(.02, .05).toFixed(3) + ')'
+            : 'rgba(255,250,238,' + rand(.04, .1).toFixed(3) + ')';
+          g.fillRect(Math.random() * W, Math.random() * H, rand(1, 2.4), rand(1, 2.4));
+        }
+
+        return out;
+      }
+
+      async function download() {
+        if (exporting) return;
+
+        if (typeof window.html2canvas !== 'function') {
+          setStatus('html2canvas 加载失败，请检查网络后刷新页面。', true);
+          return;
+        }
+
+        exporting = true;
+        downloadBtn.disabled = true;
+        downloadLabel.textContent = '正在导出…';
+        setStatus('正在生成高清图片…');
+
+        try {
+          if (document.fonts && document.fonts.ready) {
+            await Promise.race([
+              document.fonts.ready,
+              new Promise(function (resolve) { setTimeout(resolve, 3000); })
+            ]);
+          }
+
+          // 截图前去掉纸面的 CSS 倾角，旋转与投影在合成阶段统一处理
+          const prevTransform = paper.style.transform;
+          paper.style.transform = 'none';
+          let raw;
+          try {
+            raw = await window.html2canvas(paper, {
+              scale: SS,
+              useCORS: true,
+              backgroundColor: '#f6efdd',
+              logging: false,
+              width: paper.offsetWidth,
+              height: paper.offsetHeight
+            });
+          } finally {
+            paper.style.transform = prevTransform;
+          }
+          const photo = composePhoto(raw);
+
+          const link = document.createElement('a');
+          link.download = '医嘱处方.jpg';
+          link.href = photo.toDataURL('image/jpeg', 0.94);
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+
+          setStatus('图片已导出：医嘱处方.jpg');
+        } catch (error) {
+          console.error(error);
+          setStatus('导出失败，请刷新页面后重试。', true);
+        } finally {
+          exporting = false;
+          downloadBtn.disabled = false;
+          downloadLabel.textContent = '下载图片';
+        }
+      }
+
+      function refitAfterFontLoad() {
+        glyphCache.clear();
+        cacheSize = 0;
+        if (!lastText) return;
+        const size = render(lastText, parseFloat(sizeRange.value) || MAX_SIZE);
+        if (!exporting) {
+          setStatus('字体已载入 · 当前字号 ' + size + ' px');
+        }
+      }
+
+      generateBtn.addEventListener('click', generate);
+      downloadBtn.addEventListener('click', download);
+
+      sizeRange.addEventListener('input', function () {
+        if (!lastText) return;
+        const size = render(lastText, parseFloat(sizeRange.value));
+        setStatus('字号已调整为 ' + size + ' px');
+      });
+
+      noteInput.addEventListener('input', updateCount);
+
+      let resizeTimer = 0;
+      window.addEventListener('resize', function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () {
+          if (lastText) render(lastText, parseFloat(sizeRange.value) || MAX_SIZE);
+        }, 200);
+      });
+
+      setDate();
+      updateCount();
+      drawGrain();
+      generate();
+
+      if (document.fonts && document.fonts.load) {
+        document.fonts.load('40px "Liu Jian Mao Cao"').catch(function () {});
+        document.fonts.load('40px "Zhi Mang Xing"').catch(function () {});
+        document.fonts.load('40px "Long Cang"').catch(function () {});
+        if (document.fonts.ready) {
+          document.fonts.ready.then(refitAfterFontLoad).catch(function () {});
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
